@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta charset="UTF-8"><meta name="description" content="Browse photos of Uganda wildlife, landscapes and safari experiences from Viatrix Tours across Uganda and East Africa.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://viatrixtravels.com/photos.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Viatrix Tours &amp; Travel">
+<meta property="og:title" content="Uganda Safari Photo Gallery | Viatrix Tours">
+<meta property="og:description" content="Browse photos of Uganda wildlife, landscapes and safari experiences from Viatrix Tours across Uganda and East Africa.">
+<meta property="og:url" content="https://viatrixtravels.com/photos.html">
+<meta property="og:image" content="https://viatrixtravels.com/viatrix-logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Uganda Safari Photo Gallery | Viatrix Tours">
+<meta name="twitter:description" content="Browse photos of Uganda wildlife, landscapes and safari experiences from Viatrix Tours across Uganda and East Africa.">
+<meta name="twitter:image" content="https://viatrixtravels.com/viatrix-logo.png">
+
+
+
+
+
+
+
+
+
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uganda Safari Photo Gallery | Viatrix Tours</title>
+<script src="viatrix-config.js"></script><link rel="stylesheet" href="viatrix-theme.css">
+<style>body{margin:0}header,.top{text-align:center;padding:16px}input,.top button{font:inherit;padding:8px;margin:4px}</style></head><body>
+<header><a href="index.html"><img src="viatrix-logo.png" alt="Viatrix Tours &amp; Travel, home" width="180"></a><h1>Photo gallery</h1></header>
+<main id="vx-gallery"></main>
+<dialog id="vx-box"><form method="dialog"><button>Close</button></form><img alt="Enlarged photo"></dialog>
+<details class="top"><summary>Admin: add photos</summary>
+<form id="up"><input id="em" type="email" placeholder="Admin email" required><input id="pw" type="password" placeholder="Password" required><input id="files" type="file" accept="image/*" multiple required><button>Upload</button></form><p id="msg" role="status"></p></details>
+<script src="viatrix-photos.js"></script>
+<script>
+up.onsubmit = async e => {
+  e.preventDefault();
+  try {
+    msg.textContent = 'Uploading…';
+    await viatrixSignIn(em.value.trim(), pw.value);
+    for (const f of files.files) {
+      const d = new FormData(); d.append('file', f); d.append('upload_preset', VIATRIX.uploadPreset); d.append('tags', 'viatrix_photos');
+      const r = await fetch(`https://api.cloudinary.com/v1_1/${VIATRIX.cloudName}/image/upload`, { method: 'POST', body: d });
+      if (!r.ok) throw new Error();
+    }
+    msg.textContent = 'Uploaded. New photos can take a minute to appear.';
+  } catch (x) { msg.textContent = 'Upload failed. Check your sign-in and Cloudinary settings.'; }
+};
+</script><script src="viatrix-cms.js"></script>
+<script src="viatrix-faq.js"></script><script src="viatrix-ai.js"></script>
+<script src="viatrix-lang.js"></script>
+</body></html>

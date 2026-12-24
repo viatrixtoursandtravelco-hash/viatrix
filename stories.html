@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta charset="UTF-8"><meta name="description" content="Read traveller stories and share your Uganda safari experience with Viatrix Tours. Submitted stories are reviewed before appearing publicly.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://viatrixtravels.com/stories.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Viatrix Tours &amp; Travel">
+<meta property="og:title" content="Traveller Stories | Uganda Safaris | Viatrix Tours">
+<meta property="og:description" content="Read traveller stories and share your Uganda safari experience with Viatrix Tours. Submitted stories are reviewed before appearing publicly.">
+<meta property="og:url" content="https://viatrixtravels.com/stories.html">
+<meta property="og:image" content="https://viatrixtravels.com/viatrix-logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Traveller Stories | Uganda Safaris | Viatrix Tours">
+<meta name="twitter:description" content="Read traveller stories and share your Uganda safari experience with Viatrix Tours. Submitted stories are reviewed before appearing publicly.">
+<meta name="twitter:image" content="https://viatrixtravels.com/viatrix-logo.png">
+
+
+
+
+
+
+
+
+
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traveller Stories | Uganda Safaris | Viatrix Tours</title><script src="viatrix-config.js"></script><link rel="stylesheet" href="viatrix-theme.css">
+<style>body{margin:0}main{max-width:760px;margin:auto;padding:20px 20px 80px}input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:4px 0 12px}input[type=checkbox]{width:auto}article{border-top:4px solid var(--ochre);margin:24px 0;white-space:pre-wrap;overflow-wrap:anywhere}article img{max-width:100%;white-space:normal}.send{background:var(--primary);color:#fff;border:0;padding:12px 24px;font:inherit}</style></head><body>
+<main><a href="index.html"><img src="viatrix-logo.png" alt="Viatrix Tours &amp; Travel, home" width="160"></a>
+<h1>Traveller stories</h1><div id="list">Loading stories…</div>
+<h2>Share your story</h2>
+<form id="f"><label>Your name<input id="nm" maxlength="80" required></label><label>Title<input id="ti" maxlength="120" required></label><label>Your story<textarea id="tx" rows="8" maxlength="5000" required></textarea></label><label>Photo (optional)<input id="ph" type="file" accept="image/*"></label><label><input type="checkbox" required> Viatrix may publish my name, story and photo.</label><p><button class="send">Send for approval</button></p><p id="msg" role="status"></p></form></main>
+<script type="module">
+const B='https://www.gstatic.com/firebasejs/10.12.2/';
+const A=await import(B+'firebase-app.js'),F=await import(B+'firebase-firestore.js');
+const db=F.getFirestore(A.getApps().length?A.getApp():A.initializeApp(VIATRIX.firebase)),col=F.collection(db,'stories');
+const form=document.getElementById('f'),list=document.getElementById('list'),msg=document.getElementById('msg');
+const nm=document.getElementById('nm'),ti=document.getElementById('ti'),tx=document.getElementById('tx'),ph=document.getElementById('ph');
+const el=(t,p)=>Object.assign(document.createElement(t),p);
+try{
+  const s=await F.getDocs(F.query(col,F.where('status','==','approved')));
+  list.textContent=s.empty?'No stories yet. Be the first to share one.':'';
+  s.docs.map(d=>d.data()).sort((a,b)=>b.createdAt-a.createdAt).forEach(d=>{
+    const a=el('article',{});a.append(el('h3',{textContent:d.title}),el('p',{textContent:d.story}),el('p',{textContent:'By '+d.name}));
+    if(String(d.photo).startsWith('https://res.cloudinary.com/'+VIATRIX.cloudName+'/'))a.append(el('img',{src:d.photo,alt:''}));
+    list.append(a)});
+}catch(e){list.textContent='Stories could not load. Please try again later.'}
+form.onsubmit=async e=>{
+  e.preventDefault();const b=f.querySelector('button');b.disabled=true;msg.textContent='Sending…';
+  try{
+    let photo='';
+    if(ph.files[0]){if(!['image/jpeg','image/png','image/webp'].includes(ph.files[0].type)||ph.files[0].size>10*1024*1024)throw new Error('Choose a JPG, PNG or WebP image under 10 MB.');const d=new FormData();d.append('file',ph.files[0]);d.append('upload_preset',VIATRIX.uploadPreset);
+      const r=await fetch(`https://api.cloudinary.com/v1_1/${VIATRIX.cloudName}/image/upload`,{method:'POST',body:d});if(!r.ok)throw 0;photo=(await r.json()).secure_url}
+    await F.addDoc(col,{name:nm.value.trim(),title:ti.value.trim(),story:tx.value.trim(),photo,status:'pending',createdAt:Date.now()});
+    f.reset();msg.textContent='Thank you. Your story will appear once it has been approved.';
+  }catch(x){msg.textContent=x.message||'Your story was not sent. Please try again.'}
+  b.disabled=false;
+};
+</script>
+<script src="viatrix-cms.js"></script><script src="viatrix-faq.js"></script><script src="viatrix-ai.js"></script><script src="viatrix-lang.js"></script>
+</body></html>

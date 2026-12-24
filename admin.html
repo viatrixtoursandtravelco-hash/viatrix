@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta name="robots" content="noindex, nofollow">
+
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viatrix website manager</title><script src="viatrix-config.js"></script>
+<style>
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#f4f6f3;color:#17230f}
+#app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}nav{background:#14210f;padding:16px}main{padding:24px;min-width:0}
+nav button,nav a{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;padding:10px;text-decoration:none;font:inherit;cursor:pointer}
+.card{background:#fff;border:1px solid #dde3d8;border-radius:10px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+label{display:block;font-weight:600;font-size:13px}input,textarea{box-sizing:border-box;width:100%;padding:8px;margin:2px 0 8px;font:inherit}
+.btn{background:#276e30;color:#fff;border:0;border-radius:6px;padding:8px 14px;margin:4px 6px 0 0;cursor:pointer}.del{background:#b3261e}
+#login{max-width:340px;margin:12vh auto}[hidden]{display:none!important}@media(max-width:700px){#app{grid-template-columns:1fr}}
+
+#app{grid-template-columns:240px 1fr}nav{position:sticky;top:0;height:100vh;overflow:auto;box-sizing:border-box;border-right:5px solid #d49f24}
+nav img{width:150px;background:#fff;border-radius:10px;padding:6px;margin-bottom:12px}nav button,nav a{border-radius:6px}nav .on,nav button:hover,nav a:hover{background:#276e30}
+main{padding:28px 36px}h1{margin-top:0;font-size:1.6rem}.card{box-shadow:0 2px 8px #0000000d}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.stats button{text-align:left;cursor:pointer;font:inherit;border-top:4px solid #f69412}.stats b{display:block;font-size:2rem}
+select{font:inherit;padding:8px;margin-right:8px}iframe{width:100%;height:75vh;border:1px solid #cbd3c5;border-radius:10px;background:#fff;margin-top:12px}iframe.phone{width:390px;max-width:100%}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid #f69412}
+@media(max-width:700px){#app{grid-template-columns:1fr}nav{position:static;height:auto;display:flex;flex-wrap:wrap}nav>*{width:auto!important}main{padding:16px}}
+</style><link rel="stylesheet" href="viatrix-admin-fit.css">
+</head><body>
+<form id="login" class="card"><h1>Website manager</h1><label>Email<input id="em" type="email" required></label><label>Password<input id="pw" type="password" required></label><button class="btn">Sign in</button><p id="err" role="alert"></p></form>
+<div id="app" hidden><nav id="nav"></nav><main><h1 id="title"></h1><p id="note" role="status"></p><div id="view"></div></main></div>
+<script src="viatrix-faq.js"></script><script src="viatrix-lang.js"></script><script src="viatrix-translate.js"></script>
+<script type="module">
+const B='https://www.gstatic.com/firebasejs/10.12.2/';
+const A=await import(B+'firebase-app.js'),U=await import(B+'firebase-auth.js'),F=await import(B+'firebase-firestore.js');
+const app=A.getApps().length?A.getApp():A.initializeApp(VIATRIX.firebase),auth=U.getAuth(app),db=F.getFirestore(app);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const btn=(t,f,c='')=>el('button',{type:'button',className:'btn '+c,textContent:t,onclick:async()=>{try{await f()}catch(x){note.textContent='That did not work: '+x.message}}});
+const sections={faqs:['question','answer','keywords'],stories:['name','title','story','photo','status'],reviews:['name','rating','comment'],threads:[],messages:[],bookings:[],staff:['name','role','email','phone','photo'],itineraries:['title','description','price'],guides:['name','description','photo'],news:['title','body'],gallery:['url','caption'],videos:['title','url'],alerts:['title','message']};
+const names={threads:'Chats',faqs:'FAQs'},label=c=>names[c]||c[0].toUpperCase()+c.slice(1);
+const all=async c=>(await F.getDocs(F.collection(db,c))).docs;
+function form(data,keys,save,extra=[]){
+  const card=el('div',{className:'card'}),inputs={};
+  keys.forEach(k=>{const v=data[k]??'';if(typeof v==='object'){card.append(el('p',{textContent:k+': '+(v.toDate?v.toDate().toLocaleString():JSON.stringify(v))}));return}
+    const i=el(String(v).length>60||/comment|body|description|message/.test(k)?'textarea':'input',{value:v});inputs[k]=[i,typeof v];card.append(el('label',{},({phone:'Phone number',whatsapp:'WhatsApp number',email:'Contact email',announcement:'Announcement banner (leave empty to hide)',logo:'Logo (image address)',menuLinks:'Extra menu links, written as Name|page.html?p=name, separated by commas',createdAt:'Date added'})[k]||label(k),i))});
+  card.append(btn('Save',async()=>{const o={};for(const k in inputs){const[i,t]=inputs[k];o[k]=t==='number'?Number(i.value):t==='boolean'?i.value==='true':i.value}await save(o);note.textContent='Saved.'}),...extra);
+  return card;
+}
+async function show(c){
+  title.textContent=label(c);note.textContent='';view.replaceChildren();
+  const docs=await all(c),keys=new Set(sections[c]);docs.forEach(d=>Object.keys(d.data()).forEach(k=>keys.add(k)));
+  if(c!=='threads'&&sections[c].length)view.append(btn('Add new',()=>{const d={};sections[c].forEach(k=>d[k]=k==='rating'?5:'');view.prepend(form(d,sections[c],async o=>{await F.addDoc(F.collection(db,c),{...o,createdAt:Date.now()});show(c)}))}));
+  if(!docs.length)view.append(el('p',{textContent:'Nothing here yet.'}));
+  if(docs.length){const q=el('input',{placeholder:'Search '+label(c).toLowerCase(),ariaLabel:'Search'});q.oninput=()=>view.querySelectorAll('.card').forEach(x=>x.hidden=![...x.querySelectorAll('input,textarea')].some(i=>i.value.toLowerCase().includes(q.value.toLowerCase())));view.append(q)}
+  docs.forEach(d=>{
+    const extra=[btn('Delete',async()=>{if(!this_.dataset.sure){this_.dataset.sure=1;this_.textContent='Click again to delete';return}await F.deleteDoc(d.ref);show(c)},'del')];
+    const this_=extra[0];
+    if(c==='stories')extra.push(d.data().status==='approved'?btn('Unpublish',async()=>{await F.updateDoc(d.ref,{status:'pending'});show(c)}):btn('Approve',async()=>{await F.updateDoc(d.ref,{status:'approved'});show(c)}));
+    if(c==='threads')extra.push(btn('Open and reply',()=>chat(d)));
+    view.append(form(d.data(),[...keys].filter(k=>k in d.data()),o=>F.updateDoc(d.ref,o),extra));
+  });
+}
+async function chat(d){
+  view.replaceChildren();title.textContent='Chat';
+  const msgs=await F.getDocs(F.query(F.collection(d.ref,'messages'),F.orderBy('createdAt')));
+  msgs.forEach(m=>view.append(el('div',{className:'card',textContent:m.data().from+': '+m.data().text})));
+  const t=el('textarea',{ariaLabel:'Reply'});
+  view.append(t,btn('Send reply',async()=>{const text=t.value.trim();if(!text)return;const now=Date.now();await F.addDoc(F.collection(d.ref,'messages'),{from:'admin',text,createdAt:now});await F.setDoc(d.ref,{updatedAt:now,lastText:text.slice(0,140),lastFrom:'admin',unreadAdmin:false},{merge:true});chat(d)}),btn('Back',()=>show('threads')));
+}
+function languages(){
+  title.textContent='Languages';note.textContent='Translate after you change the English text. Keep this tab open until it finishes.';view.replaceChildren();
+  const pick=el('select',{ariaLabel:'Language'},el('option',{value:'all',textContent:'All 10 additional languages'}));
+  for(const[v,n]of Object.entries(VIATRIX_LANGS))if(v!=='en')pick.append(el('option',{value:v,textContent:n}));
+  view.append(pick,btn('Translate website',async()=>{
+    const extra=[];(await viatrixFaqs).forEach(f=>extra.push(f.question,f.answer));(await all('siteSettings')).forEach(d=>{const x=d.data();Object.values(x.text||{}).forEach(v=>extra.push(...[].concat(v)));(x.added||[]).forEach(s=>extra.push(s.title,s.body));if(x.announcement)extra.push(x.announcement)});
+    await viatrixTranslate(pick.value==='all'?Object.keys(VIATRIX_LANGS).filter(c=>c!=='en'):[pick.value],['index','services','about','destination','featuredtrips','itineraries','lodge','photos','gallery','stories','testimonial','get-started','location','Payments','privacy'],extra,F,db,m=>note.textContent=m);
+  }));
+}
+async function home(){
+  title.textContent='Dashboard';note.textContent='';view.replaceChildren();
+  const grid=el('div',{className:'stats'});view.append(grid);
+  for(const c of ['stories','bookings','reviews','threads','messages','staff']){
+    const docs=await all(c),pending=c==='stories'?docs.filter(d=>d.data().status!=='approved').length:null;
+    grid.append(el('button',{type:'button',className:'card',onclick:()=>show(c)},el('b',{textContent:pending??docs.length}),pending===null?label(c):'Stories awaiting approval'));
+  }
+}
+function pages(){
+  title.textContent='Edit website';note.textContent='Pick a page, click what you want to change, then press Save in the bar inside the preview.';view.replaceChildren();
+  const list={'Home':'index','Services':'services','About':'about','Destinations':'destination','Featured trips':'featuredtrips','Itineraries':'itineraries','Lodges':'lodge','Gallery':'photos','Videos':'gallery','Reviews':'testimonial','Get started':'get-started','Location':'location','Payments':'Payments','Privacy':'privacy'};
+  const frame=el('iframe',{title:'Page preview',src:'index.html?edit'}),pick=el('select',{ariaLabel:'Page',onchange:()=>frame.src=pick.value+'.html?edit'});
+  for(const[n,v]of Object.entries(list))pick.append(el('option',{textContent:n,value:v}));
+  const np=el('input',{placeholder:'New page name, e.g. offers',ariaLabel:'New page name'});
+  view.append(np,btn('Create or open page',()=>{const n=np.value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-');if(n){frame.src='page.html?p='+n+'&edit';note.textContent='Press Save, then add page.html?p='+n+' to Extra menu links in Site settings.'}}),el('br'),pick,btn('Computer view',()=>frame.className=''),btn('Phone view',()=>frame.className='phone'),frame);
+}
+async function settings(){
+  title.textContent='Site settings';note.textContent='';view.replaceChildren();
+  const ref=F.doc(db,'siteSettings','global'),s=(await F.getDoc(ref)).data()||{};
+  const d={announcement:'',phone:'+256754189883',whatsapp:'256777271601',email:'viatrixtoursandtravelco@gmail.com',instagram:'https://www.instagram.com/viatrix_tours_and_travel_co_lt/',tiktok:'https://www.tiktok.com/@viatrixmaama',x:'https://x.com/viatrixt96128',logo:'viatrix-logo.png',menuLinks:'',...s};
+  view.append(form(d,Object.keys(d),o=>F.setDoc(ref,o)));
+}
+function start(){
+  login.hidden=true;document.getElementById('app').hidden=false;
+  nav.replaceChildren(el('img',{src:'viatrix-logo.png',alt:'Viatrix'}),btn('Dashboard',home),btn('Edit website',pages),btn('Languages',languages),...Object.keys(sections).map(c=>btn(label(c),()=>show(c))),btn('Site settings',settings),el('a',{href:'index.html',target:'_blank',textContent:'View live site'}),btn('Sign out',async()=>{await U.signOut(auth);location.reload()}));
+  nav.querySelectorAll('.btn').forEach(b=>{b.className='';b.addEventListener('click',()=>{nav.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));b.classList.add('on')})});home();
+}
+login.onsubmit=async e=>{e.preventDefault();try{await viatrixSignIn(em.value.trim(),pw.value);start()}catch(x){err.textContent='Sign-in failed. Check your email, password and Firebase setup.'}};
+const off=U.onAuthStateChanged(auth,u=>{off();if(u&&u.uid===VIATRIX.adminUid)start()});
+</script></body></html>
