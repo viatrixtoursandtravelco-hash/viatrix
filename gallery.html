@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="viatrix-config.js"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Safari Videos | Uganda &amp; East Africa | Viatrix Tours</title>
+<meta name="description" content="Watch safari and travel videos from Uganda and East Africa with Viatrix Tours.">
+<link rel="canonical" href="https://viatrixtravels.com/gallery.html">
+<link rel="stylesheet" href="viatrix-theme.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10180d;color:#eee}header,.intro,.note{text-align:center;padding:24px 20px}header h1{color:#f8d309;margin:0}
+.back{display:inline-block;padding:10px 24px;border-radius:30px;background:#276e30;color:#fff;text-decoration:none}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:28px;max-width:1300px;margin:auto;padding:20px}
+.card{background:#1d2a18;border-radius:16px;overflow:hidden}.card>img,.card video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-bottom:3px solid #f8d309}
+.body{padding:16px 18px}.body h3{margin:0 0 8px;color:#f8d309}.guide{display:flex;gap:12px;align-items:center;margin-bottom:10px}.guide img{width:64px;height:64px;object-fit:contain;border-radius:50%;background:#000}
+.body p{white-space:pre-wrap;line-height:1.6;margin:0}
+#admin{max-width:640px;margin:20px auto;padding:20px;background:#fff;color:#17230f;border-radius:12px}
+#admin input,#admin textarea{width:100%;padding:9px;margin:4px 0 12px;font:inherit}button{font:inherit;padding:8px 16px;margin:4px 6px 0 0;cursor:pointer}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Viatrix Tours &amp; Travel</h1><p>Experience Uganda through our safari adventures</p><a href="index.html" class="back">Back home</a></header>
+<p class="intro">Meet our local guides and see the parks through their eyes.</p>
+<main class="gallery" id="list"><p>Loading gallery…</p></main>
+
+<section id="admin" hidden>
+  <h2>Manage photos and videos</h2>
+  <form id="login"><input id="em" type="email" placeholder="Admin email" required><input id="pw" type="password" placeholder="Password" required><button>Sign in</button></form>
+  <form id="form" hidden>
+    <label>Photo or video from your device <input id="file" type="file"></label>
+    <label>Title <input id="title" required></label>
+    <label>Guide name <input id="guide"></label>
+    <label>Guide role <input id="role"></label>
+    <label>Guide photo <input id="face" type="file" accept="image/*"></label>
+    <label>Description <textarea id="text" rows="5"></textarea></label>
+    <label>Position (1 shows first) <input id="order" type="number" min="1"></label>
+    <button id="save">Add to gallery</button><button type="button" id="cancel">Clear</button><button type="button" id="out">Sign out</button>
+  </form>
+  <p id="msg" role="status"></p>
+</section>
+
+<p class="note">All experiences are guided by our local team.<br><a href="#admin" id="open" style="color:#f8d309">Admin</a></p>
+
+<script type="module">
+const B='https://www.gstatic.com/firebasejs/10.12.2/';
+const A=await import(B+'firebase-app.js'),F=await import(B+'firebase-firestore.js'),U=await import(B+'firebase-auth.js');
+const app=A.getApps().length?A.getApp():A.initializeApp(VIATRIX.firebase),db=F.getFirestore(app),auth=U.getAuth(app);
+const $=id=>document.getElementById(id);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const safe=u=>/^https:\/\//.test(u||'')?u:'';
+let isAdmin=false,editing=null,videos=[];
+function card(v){
+  const body=el('div',{className:'body'});
+  if(v.guide||v.role)body.append(el('div',{className:'guide'},...(safe(v.photo)?[el('img',{src:v.photo,alt:''})]:[]),el('div',{},el('strong',{textContent:v.guide||''}),el('br'),el('small',{textContent:v.role||''}))));
+  body.append(el('h3',{textContent:v.title||''}),el('p',{textContent:v.description||''}));
+  if(isAdmin)body.append(el('button',{textContent:'Edit',onclick:()=>edit(v)}),el('button',{textContent:'Delete',onclick:async()=>{if(!confirm('Delete this item?'))return;try{await F.deleteDoc(F.doc(db,'videos',v.id));load()}catch(x){$('msg').textContent='Could not delete.'}}}));
+  return el('article',{className:'card'},v.type==='image'?el('img',{src:v.url,alt:v.title||'',loading:'lazy'}):el('video',{src:safe(v.url),controls:true,playsInline:true,preload:'metadata'}),body);
+}
+async function load(){
+  try{
+    videos=(await F.getDocs(F.collection(db,'videos'))).docs.map(d=>({id:d.id,...d.data()})).filter(v=>safe(v.url));
+    videos.sort((a,b)=>(a.order||999)-(b.order||999)||(b.createdAt||0)-(a.createdAt||0));
+    $('list').replaceChildren(...(videos.length?videos.map(card):[el('p',{textContent:'Nothing in the gallery yet.'})]));
+  }catch(e){$('list').textContent='The gallery could not load. Please try again later.'}
+}
+function reset(){editing=null;$('form').reset();$('save').textContent='Add to gallery'}
+function edit(v){editing=v;$('title').value=v.title||'';$('guide').value=v.guide||'';$('role').value=v.role||'';$('text').value=v.description||'';$('order').value=v.order||'';$('save').textContent='Save changes';$('admin').scrollIntoView()}
+async function upload(file,type){
+  const d=new FormData();d.append('file',file);d.append('upload_preset',VIATRIX.uploadPreset);
+  const r=await fetch(`https://api.cloudinary.com/v1_1/${VIATRIX.cloudName}/${type}/upload`,{method:'POST',body:d}),j=await r.json();
+  if(!r.ok)throw new Error(j.error?.message||'Upload failed');
+  return j.secure_url.replace(type==='video'?/\.\w+$/:/\.heic$/i,type==='video'?'.mp4':'.jpg');
+}
+$('form').onsubmit=async e=>{
+  e.preventDefault();const file=$('file').files[0],face=$('face').files[0];
+  if(!editing&&!file){$('msg').textContent='Choose a photo or video.';return}
+  const kind=!file?editing.type||'video':file.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|heic)$/i.test(file.name)?'image':file.type.startsWith('video/')||/\.(mp4|mov|webm|m4v|avi|mkv|3gp)$/i.test(file.name)?'video':'';
+  if(!kind){$('msg').textContent='That file is not a photo or video.';return}
+  $('save').disabled=true;$('msg').textContent='Saving… large videos take a while.';
+  try{
+    const data={title:$('title').value.trim(),guide:$('guide').value.trim(),role:$('role').value.trim(),description:$('text').value.trim(),order:Number($('order').value)||null,type:kind,url:file?await upload(file,kind):editing.url,photo:face?await upload(face,'image'):(editing?.photo||'')};
+    if(editing)await F.updateDoc(F.doc(db,'videos',editing.id),data);else await F.addDoc(F.collection(db,'videos'),{...data,createdAt:Date.now()});
+    reset();$('msg').textContent='Saved.';load();
+  }catch(x){$('msg').textContent='Not saved: '+x.message}
+  $('save').disabled=false;
+};
+$('cancel').onclick=reset;
+$('login').onsubmit=async e=>{e.preventDefault();try{await viatrixSignIn($('em').value.trim(),$('pw').value);$('msg').textContent=''}catch(x){$('msg').textContent='Sign-in failed.'}};
+$('out').onclick=()=>U.signOut(auth);
+$('open').onclick=e=>{e.preventDefault();$('admin').hidden=false;$('admin').scrollIntoView()};
+U.onAuthStateChanged(auth,u=>{isAdmin=!!u&&u.uid===VIATRIX.adminUid;$('login').hidden=isAdmin;$('form').hidden=!isAdmin;load()});
+</script>
+<script src="viatrix-cms.js"></script>
+<script src="viatrix-faq.js"></script><script src="viatrix-ai.js"></script>
+<script src="viatrix-lang.js"></script>
+<script src="viatrix-scroll.js" defer></script>
+</body>
+</html>

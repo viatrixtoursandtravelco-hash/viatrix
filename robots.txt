@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin-news.html
+Disallow: /viatrix-admin.html
+Disallow: /viatrix-agent-portal.html
+Disallow: /page.html
+Sitemap: https://viatrixtravels.com/sitemap.xml

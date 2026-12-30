@@ -1,0 +1,28 @@
+/* Makes every admin screen fit phones, tablets and computers */
+*,*::before,*::after{box-sizing:border-box}
+img,video,iframe{max-width:100%}
+input,select,textarea{max-width:100%}
+main,.main,.container,.card,.card-body,.stat-card{min-width:0}
+:has(>table){overflow-x:auto;-webkit-overflow-scrolling:touch}
+.modal{max-height:90vh;max-height:90dvh;overflow-y:auto}
+.sidebar .brand h2,#app nav h2{font-size:1.3rem!important}
+a[href^="mailto:"],td a{overflow-wrap:anywhere}
+@media(max-width:700px){
+  h1{font-size:1.5rem!important}
+  h2{font-size:1.5rem!important}
+  input,select,textarea{font-size:16px!important}
+  input[type=search]{width:100%!important}
+  .modal{width:calc(100vw - 24px);max-width:calc(100vw - 24px)!important;padding:16px}
+  table{min-width:520px}
+  .mobile-nav-items{overflow-x:auto}
+  .mobile-nav-item{flex:1 0 56px}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important}
+}
+.detail-grid>*,.form-grid>*,.page div{min-width:0}
+@media(max-width:700px){
+  .detail-grid,.form-grid{grid-template-columns:minmax(0,1fr)!important}
+  header div:has(>#adminBadge){flex-wrap:wrap;min-width:0}
+  #adminBadge{white-space:normal}
+}
+header.top{border:0!important}
+@media(max-width:700px){ body:has(.mobile-nav) .vx-open{bottom:76px} }
